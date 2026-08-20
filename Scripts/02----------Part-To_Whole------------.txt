@@ -1,0 +1,25 @@
+-- Part - to - Whole
+
+WITH category_sales AS (
+SELECT
+  p.category,
+  SUM(f.sales_amount) AS total_sales
+
+FROM fact_sales f
+  LEFT JOIN dim_products p
+  ON p.product_key = f.product_key
+
+GROUP BY p.category
+
+)
+SELECT
+ category,
+ total_sales,
+ SUM(total_sales) OVER() AS overAll_sales,
+ROUND(CAST(total_sales AS FLOAT) / SUM(total_sales) OVER() *100 ,2)AS percentage_sales
+FROM category_sales
+ORDER BY total_sales DESC
+
+
+  
+

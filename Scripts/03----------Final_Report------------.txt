@@ -1,0 +1,81 @@
+
+WITH base_query AS (
+SELECT
+  f.order_number,
+  f.product_key,
+  f.customer_key,
+  f.quantity,
+  FORMAT(f.order_date,'yyyy-MM-dd') AS order_date,
+  f.sales_amount,
+  c.customer_number,
+  CONCAT(c.first_name,' ',c.last_name) AS customer_name,
+  DATEDIFF(YEAR,c.birthdate,getdate()) as age
+
+FROM fact_sales f
+LEFT JOIN dim_customers c
+ON c.customer_key = f.customer_key
+WHERE f.order_date IS NOT NULL
+
+)
+
+, aggregate_value AS (
+SELECT 
+  customer_key,
+  customer_number,
+  customer_name,
+  age,
+  COUNT(DISTINCT order_number) AS total_order,
+  SUM(sales_amount) AS total_sales,
+  SUM(quantity) AS total_quantity,
+  COUNT(DISTINCT product_key) AS total_product,
+  MAX(order_date) AS last_order_date,
+  DATEDIFF(month, MIN(order_date), MAX(order_date))  AS life_span
+  
+FROM base_query
+GROUP BY customer_key,
+         customer_number,
+         customer_name,
+         age
+
+)
+
+SELECT
+  customer_key,
+  customer_number,
+  customer_name,
+  age,
+  CASE 
+    WHEN age<20 THEN 'Below 20'
+    WHEN AGE BETWEEN 20 AND 29 THEN 'Between 20-29'
+    WHEN AGE BETWEEN 30 AND 39 THEN 'Between 30-39'
+    WHEN AGE BETWEEN 40 AND 49 THEN 'Between 40-49'
+    ELSE '50 and Above'
+  END AS age_group,
+  total_sales,
+  CASE 
+    WHEN life_span >= 12 and total_sales >=5000 THEN 'VIP'
+    WHEN life_span >= 12 and total_sales <5000 THEN 'Regular'
+    ELSE 'New'
+  END AS customer_segments,
+  last_order_date,
+  life_span,
+  total_order
+  total_sales,
+  total_quantity,
+  total_product,
+  DATEDIFF(MONTH,last_order_date,GETDATE()) AS recency,
+  CASE
+    WHEN total_sales = 0 THEN 0
+      ELSE total_sales / total_order 
+  END AS avg_order_value,
+  CASE
+    WHEN life_span = 0 THEN total_sales
+      ELSE total_sales /  life_span
+  END AS avg_monthly_spend
+FROM aggregate_value
+
+
+
+
+
+
